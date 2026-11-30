@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DriveEasy - Car Rental Management</title>
+    <style>
+        /* universal and element selectors */
+        * { box-sizing: border-box; }
+        body { font-family: Verdana, sans-serif; background-color: #eef2f7; margin: 0; }
+        h1, h2, h3 { font-family: Georgia, serif; }
+
+        header { background-color: #12355b; color: white; text-align: center; padding: 25px; }
+        nav { background-color: #0b2545; text-align: center; padding: 10px; }
+        nav a { color: white; text-decoration: none; padding: 8px 14px; }
+        nav a:hover { background-color: #ffb703; color: black; }
+
+        main { max-width: 1000px; margin: 20px auto; padding: 0 10px; }
+        section { background-color: white; border: 1px solid #ccc; border-radius: 8px;
+                  padding: 15px; margin-bottom: 20px; }
+        section h2 { color: #12355b; border-bottom: 3px solid #ffb703; }
+
+        /* grid layout */
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .stat-box { background-color: #12355b; color: white; text-align: center; padding: 10px;
+                    border-radius: 8px; }
+        .stat-box p { font-size: 24px; font-weight: bold; color: #ffb703; margin: 5px; }
+
+        .car-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .car-card { border: 2px solid #ccc; border-radius: 10px; padding: 10px; text-align: center; }
+        .car-card:hover { border-color: #ffb703; }
+        .available { color: green; font-weight: bold; }
+        .rented { color: red; font-weight: bold; }
+
+        label { font-weight: bold; }
+        input[type="text"], input[type="email"], input[type="date"], input[type="number"],
+        select, textarea { width: 100%; padding: 6px; margin: 4px 0 10px 0; }
+        .filter input[type="text"], .filter select { width: auto; }
+        input[readonly] { background-color: #e8ecf1; }
+        input:focus { background-color: #fffbe6; }
+        button, input[type="submit"], input[type="reset"] {
+            background-color: #12355b; color: white; border: none; padding: 8px 16px;
+            border-radius: 5px; cursor: pointer; }
+        button:hover, input[type="submit"]:hover { background-color: #ffb703; color: black; }
+
+        #priceBox { background-color: #fff8e5; border: 2px solid #ffb703; padding: 10px;
+                    margin: 10px 0; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ccc; padding: 7px; text-align: center; }
+        th { background-color: #12355b; color: white; }
+
+        footer { background-color: #0b2545; color: white; text-align: center; padding: 15px; }
+        footer a { color: #ffb703; }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>DriveEasy Car Rentals</h1>
+        <p>Browse the fleet, book a car and manage returns</p>
+    </header>
+
+    <nav>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#fleet">Fleet</a>
+        <a href="#booking">Book a Car</a>
+        <a href="#bookings">Bookings</a>
+        <a href="#rules">Rules</a>
+    </nav>
+
+    <main>
+        <section id="dashboard">
+            <h2>Dashboard</h2>
+            <div class="stats">
+                <article class="stat-box"><h3>Total Cars</h3><p id="statTotal">0</p></article>
+                <article class="stat-box"><h3>Available</h3><p id="statAvailable">0</p></article>
+                <article class="stat-box"><h3>Active Rentals</h3><p id="statActive">0</p></article>
+                <article class="stat-box"><h3>Revenue</h3><p id="statRevenue">0</p></article>
+            </div>
+        </section>
+
+        <section id="fleet">
+            <h2>Our Fleet</h2>
+            <form class="filter" onsubmit="return false;">
+                <label for="searchBox">Search:</label>
+                <input type="text" id="searchBox" onkeyup="showFleet()">
+                <label for="typeFilter">Type:</label>
+                <select id="typeFilter" onchange="showFleet()">
+                    <option value="all">All</option>
+                    <option value="Hatchback">Hatchback</option>
+                    <option value="Sedan">Sedan</option>
+                    <option value="SUV">SUV</option>
+                    <option value="Luxury">Luxury</option>
+                </select>
+                <input type="checkbox" id="onlyAvailable" onchange="showFleet()">
+                <label for="onlyAvailable">Available only</label>
+            </form>
+            <br>
+            <div id="fleetList" class="car-grid"></div>
+        </section>
+
+        <section id="booking">
+            <h2>Book a Car</h2>
+            <form id="bookingForm" onsubmit="return bookCar();">
+                <label for="custName">Full name:</label>
+                <input type="text" id="custName" required minlength="3" maxlength="40">
+
+                <label for="custPhone">Phone (10 digits):</label>
+                <input type="text" id="custPhone" required pattern="[0-9]{10}" maxlength="10">
+
+                <label for="custEmail">Email:</label>
+                <input type="email" id="custEmail" required>
+
+                <label for="licence">Driving licence:</label>
+                <input type="file" id="licence" required>
+                <br><br>
+
+                <label for="carSelect">Choose car:</label>
+                <select id="carSelect" required onchange="updatePrice()"></select>
+
+                <label for="rateField">Rate per day (read only):</label>
+                <input type="text" id="rateField" readonly value="0">
+
+                <label for="pickupDate">Pickup date:</label>
+                <input type="date" id="pickupDate" required>
+
+                <label for="days">Number of days (1-30):</label>
+                <input type="number" id="days" min="1" max="30" value="1" required onchange="updatePrice()">
+
+                <p><b>Driver option:</b></p>
+                <input type="radio" id="selfDrive" name="driver" value="self" checked onchange="updatePrice()">
+                <label for="selfDrive">Self drive</label>
+                <input type="radio" id="withDriver" name="driver" value="driver" onchange="updatePrice()">
+                <label for="withDriver">With driver (+500/day)</label>
+
+                <p><b>Extras (per day):</b></p>
+                <input type="checkbox" id="gps" onchange="updatePrice()">
+                <label for="gps">GPS (+100)</label>
+                <input type="checkbox" id="insurance" onchange="updatePrice()">
+                <label for="insurance">Insurance (+200)</label>
+                <br><br>
+
+                <label for="notes">Special requests:</label>
+                <textarea id="notes" rows="3" maxlength="150"></textarea>
+
+                <div id="priceBox">Select a car to see the price.</div>
+
+                <input type="submit" value="Confirm Booking">
+                <input type="reset" value="Clear" onclick="clearPrice()">
+            </form>
+            <div id="message"></div>
+        </section>
+
+        <section id="bookings">
+            <h2>Booking Records</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th><th>Customer</th><th>Car</th><th>Pickup</th>
+                        <th>Days</th><th>Total (Rs.)</th><th>Status</th><th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="bookingBody"></tbody>
+            </table>
+        </section>
+
+        <section id="rules">
+            <h2>Rental Rules</h2>
+            <ol>
+                <li>Carry a valid driving licence.</li>
+                <li>Inspect the car and report any damage.</li>
+                <li>Return the car with the same fuel level.</li>
+            </ol>
+            <ul>
+                <li>3 to 6 days: 10% discount</li>
+                <li>7 days or more: 15% discount</li>
+                <li>18% GST is added to every booking</li>
+            </ul>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 DriveEasy Car Rentals</p>
+        <p>Contact: <a href="mailto:support@driveeasy.com">support@driveeasy.com</a>
+           | <a href="#dashboard">Back to top</a></p>
+    </footer>
+
+    <script>
+        // object constructor
+        function Car(id, name, type, rate, seats) {
+            this.id = id;
+            this.name = name;
+            this.type = type;
+            this.rate = rate;
+            this.seats = seats;
+            this.available = true;
+        }
+
+        // array of objects
+        const cars = [
+            new Car(1, "Maruti Swift", "Hatchback", 1200, 5),
+            new Car(2, "Hyundai i20", "Hatchback", 1400, 5),
+            new Car(3, "Honda City", "Sedan", 2000, 5),
+            new Car(4, "Hyundai Verna", "Sedan", 1900, 5),
+            new Car(5, "Mahindra XUV700", "SUV", 3200, 7),
+            new Car(6, "Toyota Fortuner", "SUV", 4500, 7),
+            new Car(7, "BMW 5 Series", "Luxury", 8000, 5),
+            new Car(8, "Mercedes E-Class", "Luxury", 9000, 5)
+        ];
+
+        const bookings = [];
+        let nextId = 1;
+
+        function findCar(id) {
+            for (let i = 0; i < cars.length; i++) {
+                if (cars[i].id === id) {
+                    return cars[i];
+                }
+            }
+            return null;
+        }
+
+        // show fleet using filter() and forEach()
+        function showFleet() {
+            const search = document.getElementById("searchBox").value.trim().toLowerCase();
+            const type = document.getElementById("typeFilter").value;
+            const onlyAvailable = document.getElementById("onlyAvailable").checked;
+
+            const result = cars.filter(function (car) {
+                const nameMatch = car.name.toLowerCase().includes(search);
+                const typeMatch = (type === "all") || (car.type === type);
+                const availMatch = !onlyAvailable || car.available;
+                return nameMatch && typeMatch && availMatch;
+            });
+
+            let html = "";
+            result.forEach((car) => {
+                let status = "";
+                let button = "";
+                if (car.available) {
+                    status = '<p class="available">Available</p>';
+                    button = '<button onclick="selectCar(' + car.id + ')">Book Now</button>';
+                } else {
+                    status = '<p class="rented">Rented</p>';
+                }
+                html += '<article class="car-card">' +
+                        "<h3>" + car.name + "</h3>" +
+                        "<p>" + car.type + " | " + car.seats + " seats</p>" +
+                        "<p>Rs. " + car.rate + " / day</p>" +
+                        status + button + "</article>";
+            });
+            if (result.length === 0) {
+                html = "<p>No cars found.</p>";
+            }
+            document.getElementById("fleetList").innerHTML = html;
+        }
+
+        function fillCarSelect() {
+            let options = '<option value="">-- choose a car --</option>';
+            cars.forEach((car) => {
+                if (car.available) {
+                    options += '<option value="' + car.id + '">' + car.name + "</option>";
+                }
+            });
+            document.getElementById("carSelect").innerHTML = options;
+        }
+
+        function selectCar(id) {
+            document.getElementById("carSelect").value = id;
+            updatePrice();
+            document.getElementById("booking").scrollIntoView();
+        }
+
+        // discount using else-if
+        function getDiscount(days) {
+            if (days >= 7) {
+                return 0.15;
+            } else if (days >= 3) {
+                return 0.10;
+            } else {
+                return 0;
+            }
+        }
+
+        // arrow function
+        const extrasPerDay = () => {
+            let total = 0;
+            if (document.getElementById("gps").checked) total += 100;
+            if (document.getElementById("insurance").checked) total += 200;
+            if (document.getElementById("withDriver").checked) total += 500;
+            return total;
+        };
+
+        function calculateTotal(car, days) {
+            const subtotal = (car.rate + extrasPerDay()) * days;
+            const afterDiscount = subtotal - subtotal * getDiscount(days);
+            return Math.round(afterDiscount * 1.18);
+        }
+
+        function updatePrice() {
+            const car = findCar(Number(document.getElementById("carSelect").value));
+            const days = Number(document.getElementById("days").value);
+            if (car === null || days < 1) {
+                clearPrice();
+                return;
+            }
+            document.getElementById("rateField").value = car.rate;
+            document.getElementById("priceBox").innerHTML =
+                "Discount: " + getDiscount(days) * 100 + "%<br>" +
+                "<b>Total (with 18% GST): Rs. " + calculateTotal(car, days) + "</b>";
+        }
+
+        function clearPrice() {
+            document.getElementById("priceBox").innerHTML = "Select a car to see the price.";
+            document.getElementById("rateField").value = "0";
+        }
+
+        function bookCar() {
+            const car = findCar(Number(document.getElementById("carSelect").value));
+            const messageBox = document.getElementById("message");
+            if (car === null || !car.available) {
+                messageBox.innerHTML = '<p class="error">Please choose an available car.</p>';
+                return false;
+            }
+            const days = Number(document.getElementById("days").value);
+
+            // object literal
+            const booking = {
+                id: nextId,
+                customer: document.getElementById("custName").value.trim().toUpperCase(),
+                carId: car.id,
+                carName: car.name,
+                date: document.getElementById("pickupDate").value,
+                days: days,
+                total: calculateTotal(car, days),
+                status: "Active"
+            };
+            bookings.push(booking);
+            nextId++;
+            car.available = false;
+
+            messageBox.innerHTML = '<p class="success">Booking #' + booking.id +
+                " confirmed. Total: Rs. " + booking.total + "</p>";
+            document.getElementById("bookingForm").reset();
+            clearPrice();
+            refreshAll();
+            return false;
+        }
+
+        // loop with continue and break
+        function returnCar(bookingId) {
+            for (let i = 0; i < bookings.length; i++) {
+                if (bookings[i].id !== bookingId) {
+                    continue;
+                }
+                bookings[i].status = "Returned";
+                findCar(bookings[i].carId).available = true;
+                break;
+            }
+            document.getElementById("message").innerHTML =
+                '<p class="success">Booking #' + bookingId + " returned.</p>";
+            refreshAll();
+        }
+
+        function showBookings() {
+            if (bookings.length === 0) {
+                document.getElementById("bookingBody").innerHTML =
+                    '<tr><td colspan="8">No bookings yet.</td></tr>';
+                return;
+            }
+            const rows = bookings.map((b) => {
+                let action = "-";
+                if (b.status === "Active") {
+                    action = '<button onclick="returnCar(' + b.id + ')">Return Car</button>';
+                }
+                return "<tr><td>" + b.id + "</td><td>" + b.customer + "</td><td>" + b.carName +
+                       "</td><td>" + b.date + "</td><td>" + b.days + "</td><td>" + b.total +
+                       "</td><td>" + b.status + "</td><td>" + action + "</td></tr>";
+            });
+            document.getElementById("bookingBody").innerHTML = rows.join("");
+        }
+
+        function showStats() {
+            let available = 0;
+            let active = 0;
+            let revenue = 0;
+            cars.forEach((car) => { if (car.available) available++; });
+            bookings.forEach((b) => {
+                revenue += b.total;
+                if (b.status === "Active") active++;
+            });
+            document.getElementById("statTotal").innerHTML = cars.length;
+            document.getElementById("statAvailable").innerHTML = available;
+            document.getElementById("statActive").innerHTML = active;
+            document.getElementById("statRevenue").innerHTML = "Rs. " + revenue;
+        }
+
+        function refreshAll() {
+            showFleet();
+            fillCarSelect();
+            showBookings();
+            showStats();
+        }
+
+        refreshAll();
+    </script>
+</body>
+</html>
